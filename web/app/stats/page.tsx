@@ -6,10 +6,12 @@ const API = "";
 
 interface Stats {
   narrators: number;
-  teacher_links: number;
-  student_links: number;
+  hadiths: number;
+  chain_links: number;
+  matched_links: number;
   evaluations: number;
   aliases: number;
+  books: { title_en: string; title_ar: string; count: number }[];
   tabaqat: { tabaqah: number; count: number }[];
   top_scholars: { scholar: string; count: number }[];
 }
@@ -35,10 +37,10 @@ export default function StatsPage() {
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
         {[
           { label: "Narrators", value: stats.narrators },
-          { label: "Teacher Links", value: stats.teacher_links },
-          { label: "Student Links", value: stats.student_links },
+          { label: "Hadith", value: stats.hadiths },
+          { label: "Chain Links", value: stats.chain_links },
+          { label: "Matched Links", value: stats.matched_links },
           { label: "Evaluations", value: stats.evaluations },
-          { label: "Aliases", value: stats.aliases },
         ].map((s) => (
           <div key={s.label} className="bg-neutral-900 rounded-xl border border-neutral-800 p-4 text-center">
             <div className="text-2xl font-bold font-[family-name:var(--font-geist)] text-amber-500">{s.value.toLocaleString()}</div>
