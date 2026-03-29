@@ -30,6 +30,7 @@ export default function RootLayout({
             <a href="/" className="text-xl font-bold text-amber-500">تهذيب الكمال</a>
             <div className="flex gap-4 text-sm font-[family-name:var(--font-geist)]">
               <a href="/" className="text-neutral-400 hover:text-white">Narrators</a>
+              <a href="/hadith" className="text-neutral-400 hover:text-white">Hadith</a>
               <a href="/stats" className="text-neutral-400 hover:text-white">Stats</a>
             </div>
           </div>

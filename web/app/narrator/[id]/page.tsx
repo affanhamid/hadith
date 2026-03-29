@@ -21,6 +21,7 @@ interface NarratorDetail {
   gender: string;
   entry_type: string;
   bio_summary_ar: string | null;
+  hadith_count: number;
   teachers: { id: number; name: string; narrator_id: number | null }[];
   students: { id: number; name: string; narrator_id: number | null }[];
   aliases: { id: number; alias: string }[];
@@ -74,12 +75,24 @@ export default function NarratorPage() {
 
   return (
     <div>
-      <Link href="/" className="text-neutral-500 hover:text-neutral-300 text-sm font-[family-name:var(--font-geist)] mb-4 inline-block">
-        &larr; Back to list
-      </Link>
+      <div className="flex items-center gap-4 mb-4">
+        <Link href="/" className="text-neutral-500 hover:text-neutral-300 text-sm font-[family-name:var(--font-geist)]">
+          &larr; Back to list
+        </Link>
+        <Link href={`/narrator/${params.id}/graph`} className="px-3 py-1 bg-amber-600 text-white text-sm rounded-lg hover:bg-amber-500 font-[family-name:var(--font-geist)]">
+          View Network Graph
+        </Link>
+      </div>
 
       <div className="bg-neutral-900 rounded-xl border border-neutral-800 p-6 mb-6">
-        <h1 className="text-2xl font-bold mb-3 text-amber-500">{narrator.full_name_ar}</h1>
+        <div className="flex items-center justify-between mb-3">
+          <h1 className="text-2xl font-bold text-amber-500">{narrator.full_name_ar}</h1>
+          {narrator.hadith_count > 0 && (
+            <span className="px-3 py-1 bg-neutral-800 rounded-lg text-neutral-400 text-sm font-[family-name:var(--font-geist)]">
+              {narrator.hadith_count} hadith
+            </span>
+          )}
+        </div>
         {narrator.bio_summary_ar && (
           <p className="text-neutral-400 mb-4 leading-relaxed">{narrator.bio_summary_ar}</p>
         )}

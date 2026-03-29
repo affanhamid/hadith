@@ -57,6 +57,38 @@ class NarratorStudent(Base):
     student_narrator_id: Mapped[int | None] = mapped_column(ForeignKey("narrators.id"))
 
 
+class Book(Base):
+    __tablename__ = "books"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title_ar: Mapped[str] = mapped_column(Text, nullable=False)
+    title_en: Mapped[str | None] = mapped_column(Text)
+    author_name_ar: Mapped[str | None] = mapped_column(Text)
+
+
+class Hadith(Base):
+    __tablename__ = "hadiths"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    book_id: Mapped[int] = mapped_column(ForeignKey("books.id"))
+    hadith_no: Mapped[str | None] = mapped_column(Text)
+    chapter_ar: Mapped[str | None] = mapped_column(Text)
+    text_ar: Mapped[str] = mapped_column(Text, nullable=False)
+    text_en: Mapped[str | None] = mapped_column(Text)
+    sanadset_id: Mapped[int | None]  # original ID from Sanadset
+
+
+class ChainNarrator(Base):
+    __tablename__ = "chain_narrators"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    hadith_id: Mapped[int] = mapped_column(ForeignKey("hadiths.id"))
+    narrator_id: Mapped[int | None] = mapped_column(ForeignKey("narrators.id"))
+    position: Mapped[int] = mapped_column()  # order in chain (0 = closest to Prophet)
+    raw_name: Mapped[str | None] = mapped_column(Text)  # original name from Sanadset
+    similarity_score: Mapped[float | None]  # trigram match confidence
+
+
 class JarhTadil(Base):
     __tablename__ = "jarh_tadil"
 
