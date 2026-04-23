@@ -21,6 +21,7 @@ interface NarratorDetail {
   gender: string;
   entry_type: string;
   bio_summary_ar: string | null;
+  reliability_score: number | null;
   hadith_count: number;
   teachers: { id: number; name: string; narrator_id: number | null }[];
   students: { id: number; name: string; narrator_id: number | null }[];
@@ -28,17 +29,65 @@ interface NarratorDetail {
   evaluations: { id: number; scholar: string; evaluation: string; type: string }[];
 }
 
-function Badge({ type }: { type: string }) {
-  const colors = {
-    tadil: "bg-green-900/40 text-green-400 border-green-800",
-    jarh: "bg-red-900/40 text-red-400 border-red-800",
-    mixed: "bg-yellow-900/40 text-yellow-400 border-yellow-800",
-  };
-  const labels = { tadil: "توثيق", jarh: "تجريح", mixed: "مختلط" };
+const RANK_INFO: Record<string, { label: string; score: number }> = {
+  sahabi:      { label: "صحابي",     score: 1.00 },
+  thiqa_thabt: { label: "ثقة ثبت",   score: 0.95 },
+  thiqa:       { label: "ثقة",       score: 0.90 },
+  saduq:       { label: "صدوق",      score: 0.75 },
+  saduq_yahim: { label: "صدوق يهم",  score: 0.60 },
+  maqbul:      { label: "مقبول",     score: 0.50 },
+  majhul:      { label: "مجهول",     score: 0.35 },
+  daif:        { label: "ضعيف",      score: 0.25 },
+  matruk:      { label: "متروك",     score: 0.10 },
+  kadhdhab:    { label: "كذاب",      score: 0.00 },
+};
+
+function RankBadge({ type }: { type: string }) {
+  const info = RANK_INFO[type];
+  if (!info) {
+    return (
+      <span className="inline-block px-2 py-0.5 text-xs rounded border bg-neutral-800 text-neutral-500 border-neutral-700">
+        {type || "—"}
+      </span>
+    );
+  }
+  const hue = Math.round(info.score * 120);
   return (
-    <span className={`inline-block px-2 py-0.5 text-xs rounded border ${colors[type as keyof typeof colors] || colors.mixed}`}>
-      {labels[type as keyof typeof labels] || type}
+    <span
+      className="inline-block px-2 py-0.5 text-xs rounded border font-[family-name:var(--font-arabic)]"
+      style={{
+        backgroundColor: `hsl(${hue}, 55%, 20%)`,
+        color: `hsl(${hue}, 70%, 75%)`,
+        borderColor: `hsl(${hue}, 55%, 40%)`,
+      }}
+      title={`${info.label} — ${(info.score * 100).toFixed(0)}%`}
+    >
+      {info.label}
     </span>
+  );
+}
+
+function ReliabilityBar({ score }: { score: number | null | undefined }) {
+  if (score == null) {
+    return <span className="text-neutral-500 text-sm font-[family-name:var(--font-geist)]">No evaluations scored</span>;
+  }
+  const pct = Math.round(score * 100);
+  const hue = Math.round(score * 120);
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex-1 max-w-xs h-2 bg-neutral-800 rounded-full overflow-hidden">
+        <div
+          className="h-full rounded-full transition-all"
+          style={{ width: `${pct}%`, backgroundColor: `hsl(${hue}, 65%, 45%)` }}
+        />
+      </div>
+      <span
+        className="text-sm font-bold font-[family-name:var(--font-geist)]"
+        style={{ color: `hsl(${hue}, 70%, 70%)` }}
+      >
+        {pct}%
+      </span>
+    </div>
   );
 }
 
@@ -92,6 +141,10 @@ export default function NarratorPage() {
               {narrator.hadith_count} hadith
             </span>
           )}
+        </div>
+        <div className="flex items-center gap-3 mb-4 font-[family-name:var(--font-geist)] text-sm">
+          <span className="text-neutral-500">Reliability</span>
+          <ReliabilityBar score={narrator.reliability_score} />
         </div>
         {narrator.bio_summary_ar && (
           <p className="text-neutral-400 mb-4 leading-relaxed">{narrator.bio_summary_ar}</p>
@@ -155,7 +208,7 @@ export default function NarratorPage() {
               <div className="space-y-3">
                 {narrator.evaluations.map((e) => (
                   <div key={e.id} className="flex gap-3 items-start p-3 bg-neutral-800/50 rounded-lg">
-                    <Badge type={e.type} />
+                    <RankBadge type={e.type} />
                     <div>
                       <span className="font-semibold text-neutral-200">{e.scholar}:</span>{" "}
                       <span className="text-neutral-400">{e.evaluation}</span>

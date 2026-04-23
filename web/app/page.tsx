@@ -31,6 +31,25 @@ interface Narrator {
   tabaqah: number | null;
   gender: string;
   entry_type: string;
+  reliability_score: number | null;
+}
+
+function ReliabilityPill({ score }: { score: number | null | undefined }) {
+  if (score == null) return <span className="text-neutral-600 text-xs font-[family-name:var(--font-geist)]">—</span>;
+  const hue = Math.round(score * 120);
+  return (
+    <span
+      className="inline-block px-2 py-0.5 text-xs rounded border font-[family-name:var(--font-geist)]"
+      style={{
+        backgroundColor: `hsl(${hue}, 55%, 20%)`,
+        color: `hsl(${hue}, 70%, 75%)`,
+        borderColor: `hsl(${hue}, 55%, 40%)`,
+      }}
+      title={`Reliability score: ${(score * 100).toFixed(0)}%`}
+    >
+      {(score * 100).toFixed(0)}%
+    </span>
+  );
 }
 
 export default function Home() {
@@ -98,6 +117,7 @@ export default function Home() {
                   <th className="px-4 py-3 text-right">Nisbah</th>
                   <th className="px-4 py-3 text-center">Death (AH)</th>
                   <th className="px-4 py-3 text-center">Tabaqah</th>
+                  <th className="px-4 py-3 text-center">Reliability</th>
                 </tr>
               </thead>
               <tbody>
@@ -119,6 +139,9 @@ export default function Home() {
                           {n.tabaqah}
                         </span>
                       ) : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      <ReliabilityPill score={n.reliability_score} />
                     </td>
                   </tr>
                 ))}

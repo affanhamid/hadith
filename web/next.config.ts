@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["100.73.246.32"],
+  allowedDevOrigins: ["100.73.246.32", "gras-rocket-tremendous-leader.trycloudflare.com"],
   async rewrites() {
     return [
       {

@@ -26,6 +26,7 @@ class Narrator(Base):
     gender: Mapped[str] = mapped_column(Text, default="male")
     bio_summary_ar: Mapped[str | None] = mapped_column(Text)
     entry_type: Mapped[str] = mapped_column(Text, default="main")
+    reliability_score: Mapped[float | None] = mapped_column()  # 0-1 aggregate from jarh/tadil
     raw_text: Mapped[str | None] = mapped_column(Text)
     gemini_response: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
@@ -76,6 +77,9 @@ class Hadith(Base):
     text_ar: Mapped[str] = mapped_column(Text, nullable=False)
     text_en: Mapped[str | None] = mapped_column(Text)
     sanadset_id: Mapped[int | None]  # original ID from Sanadset
+    external_ref: Mapped[str | None] = mapped_column(Text)  # e.g. sunnah.com URN
+    hadith_type: Mapped[str | None] = mapped_column(Text)  # marfu | mawquf | maqtu | mursal | balagh | fatwa
+    slug: Mapped[str | None] = mapped_column(Text)  # e.g. Bu.1.1, Ma.4.2 — unique identifier
 
 
 class ChainNarrator(Base):

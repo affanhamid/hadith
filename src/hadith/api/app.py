@@ -1,6 +1,6 @@
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import func, select, text
+from sqlalchemy import func, or_, select, text
 
 from hadith.db.models import (
     Book, ChainNarrator, Hadith, JarhTadil, Narrator, NarratorAlias, NarratorStudent, NarratorTeacher,
@@ -70,6 +70,7 @@ async def list_narrators(
                     "tabaqah": n.tabaqah,
                     "gender": n.gender,
                     "entry_type": n.entry_type,
+                    "reliability_score": n.reliability_score,
                 }
                 for n in narrators
             ],
@@ -119,6 +120,7 @@ async def get_narrator(narrator_id: int):
             "gender": narrator.gender,
             "entry_type": narrator.entry_type,
             "bio_summary_ar": narrator.bio_summary_ar,
+            "reliability_score": narrator.reliability_score,
             "hadith_count": hadith_count,
             "teachers": [{"id": t.id, "name": t.teacher_name_ar, "narrator_id": t.teacher_narrator_id} for t in teachers],
             "students": [{"id": s.id, "name": s.student_name_ar, "narrator_id": s.student_narrator_id} for s in students],
@@ -182,8 +184,9 @@ async def list_hadiths(
 
         if q:
             like = f"%{q}%"
-            query = query.where(Hadith.text_ar.ilike(like))
-            count_query = count_query.where(Hadith.text_ar.ilike(like))
+            cond = or_(Hadith.text_ar.ilike(like), Hadith.text_en.ilike(like))
+            query = query.where(cond)
+            count_query = count_query.where(cond)
 
         if book:
             query = query.where(Book.title_en == book)
@@ -202,12 +205,14 @@ async def list_hadiths(
             "data": [
                 {
                     "id": h.id,
+                    "slug": h.slug,
                     "hadith_no": h.hadith_no,
                     "book_en": title_en,
                     "book_ar": title_ar,
                     "chapter": h.chapter_ar,
                     "text_ar": h.text_ar[:300],
                     "text_en": (h.text_en or "")[:300],
+                    "hadith_type": h.hadith_type,
                 }
                 for h, title_en, title_ar in rows
             ],
@@ -228,7 +233,7 @@ async def get_hadith(hadith_id: int):
 
         chain = (await session.execute(text("""
             SELECT cn.position, cn.raw_name, cn.narrator_id, cn.similarity_score,
-                   n.full_name_ar, n.kunyah, n.tabaqah, n.death_year_ah
+                   n.full_name_ar, n.kunyah, n.tabaqah, n.death_year_ah, n.reliability_score
             FROM chain_narrators cn
             LEFT JOIN narrators n ON n.id = cn.narrator_id
             WHERE cn.hadith_id = :hid
@@ -237,12 +242,14 @@ async def get_hadith(hadith_id: int):
 
         return {
             "id": h.id,
+            "slug": h.slug,
             "hadith_no": h.hadith_no,
             "book_en": book_en,
             "book_ar": book_ar,
             "chapter": h.chapter_ar,
             "text_ar": h.text_ar,
             "text_en": h.text_en,
+            "hadith_type": h.hadith_type,
             "chain": [
                 {
                     "position": c[0],
@@ -253,6 +260,7 @@ async def get_hadith(hadith_id: int):
                     "kunyah": c[5],
                     "tabaqah": c[6],
                     "death_year_ah": c[7],
+                    "reliability_score": c[8],
                 }
                 for c in chain
             ],
