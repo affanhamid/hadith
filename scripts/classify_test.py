@@ -39,6 +39,8 @@ SAHABI_NAMES = [
     "أبي موسى الأشعري", "أبو موسى الأشعري",
     "عبد الله بن عمرو", "البراء بن عازب", "حذيفة", "أبي قتادة", "أبو قتادة",
     "عبادة بن الصامت", "أبي الدرداء", "أبو الدرداء",
+    "جبير بن مطعم", "عثمان بن أبي العاص", "أبي أيوب", "أبو أيوب",
+    "عدي بن حاتم", "حذيفة بن اليمان", "سهل بن سعد",
     "عمر",  # bare — risk of false match with tabi'in named Umar, but rare
 ]
 
@@ -46,6 +48,7 @@ ACTION_VERBS = (
     r"(?:قال|قالت|يقول|تقول|كان|كانت|يكون|أن|إن|فعل|فعلت|يفعل|"
     r"أمر|أمرت|يأمر|نهى|ينهى|دعا|تدعو|"
     r"خرج|خرجت|يخرج|دخل|دخلت|يدخل|أتى|أتي|أتت|جاء|جاءت|يجيء|"
+    r"أقبل|أقبلت|أدبر|أدبرت|قدم|قدمت|"
     r"سأل|سئل|سألت|سئلت|يسأل|"
     r"رأى|رأت|رأيت|يرى|ترى|سمع|سمعت|يسمع|"
     r"قضى|يقضي|حكم|يحكم|"
@@ -53,12 +56,24 @@ ACTION_VERBS = (
     r"توفي|توفيت|مات|ماتت|هلك|هلكت|"
     r"طلق|طلقت|تزوج|تزوجت|"
     r"غسل|طاف|وقف|ذبح|نحر|احتجم|مر|ركب|مشى|"
-    r"نزل|أنزل|كتب|كتبت|جلد|سرق|سرقت|عزى"
+    r"نزل|أنزل|كتب|كتبت|جلد|سرق|سرقت|عزى|"
+    r"بعث|أرسل|هم|حدث|خطب"
     r")"
 )
 
 
-PREP_BRIDGES = r"(?:إلى|على|من|في|عند|مع|عليه)"
+PREP_BRIDGES = r"(?:إلى|على|من|في|عند|مع|عليه|له|لها|لهم|إليه|إليها|معه|عنه)"
+
+# Prophet-name forms recognized in marfu' detection.
+PROPHET_NAME = r"(?:رسول\s+الله|النبي|الرسول|نبي\s+الله|نبينا)"
+
+# Marfu' markers that are independent of "action" detection.
+# "عن النبي / عن رسول الله / عن نبي الله" is a transmission pattern meaning "from the Prophet".
+# "رفعه" / "يرفعه" is the classical idiom for tracing back to the Prophet.
+EXPLICIT_MARFU_RE = re.compile(
+    rf"عن\s+{PROPHET_NAME}|"
+    r"\bرفعه\b|\bيرفعه\b|رفع\s+الحديث|رواية\s+مرفوعة|مرفوعا"
+)
 
 
 def has_prophet_action(text: str) -> bool:
@@ -66,13 +81,17 @@ def has_prophet_action(text: str) -> bool:
     # Strip honorific so صلى doesn't trigger as an action verb
     t = HONORIFIC_RE.sub(" ", text)
 
+    # Explicit transmission-from-Prophet or رفعه — always marfu'-indicating
+    if EXPLICIT_MARFU_RE.search(t):
+        return True
+
     non_action_prefixes = {
         "زوج", "زوجة", "أصحاب", "صحابة", "صحبة", "عهد", "بيت", "مسجد",
         "هجرة", "مولى", "خاتم", "سنة", "بنت", "بعد", "خلف", "قبل",
-        "أمة", "زمن", "قبر", "دية", "غزوة", "عم", "دار", "يد",
+        "أمة", "زمن", "زمان", "قبر", "دية", "غزوة", "عم", "دار", "يد",
     }
 
-    for m in re.finditer(r"(?:رسول\s+الله|النبي|الرسول)", t):
+    for m in re.finditer(PROPHET_NAME, t):
         before_slice = t[max(0, m.start() - 40): m.start()]
         last_word_m = re.search(r"(\S+)\s*$", before_slice)
         if last_word_m and last_word_m.group(1) in non_action_prefixes:
@@ -80,10 +99,11 @@ def has_prophet_action(text: str) -> bool:
 
         after_text = t[m.end(): m.end() + 60]
 
-        # verb directly before Prophet (possibly with clitic suffix), or verb + preposition + Prophet
-        if re.search(rf"{ACTION_VERBS}\S*\s+(?:{PREP_BRIDGES}\s+)?$", before_slice):
+        # verb directly before Prophet (allowing clitic suffix + optional preposition).
+        # Also allow optional ف/و/ثم prefix on the verb so فقال / وقال match.
+        if re.search(rf"(?:[فو]|ثم\s+)?{ACTION_VERBS}\S*\s+(?:{PREP_BRIDGES}\s+)?$", before_slice):
             return True
-        if re.search(rf"^\s*{ACTION_VERBS}", after_text):
+        if re.search(rf"^\s*(?:[فو]|ثم\s+)?{ACTION_VERBS}", after_text):
             return True
 
     return False
@@ -104,11 +124,12 @@ def sahabi_in_text(text: str) -> bool:
         r"طلق\S*|تزوج\S*|مات\S*|هلك\S*|سرق\S*|أتاه|أتاها)"
     )
     for name in SAHABI_NAMES:
-        # Either prefixed by a transmission/verb, or standalone if the name is long (3+ tokens)
+        # Either prefixed by a transmission/verb, or standalone if the name is distinctive
         if re.search(rf"{prefix_pat}\s+(?:{PREP_BRIDGES}\s+)?{re.escape(name)}", zone):
             return True
-        # Long name (3+ words) appearing anywhere — unambiguous
-        if len(name.split()) >= 3 and re.search(rf"\b{re.escape(name)}\b", zone):
+        # Distinctive name (2+ words) appearing anywhere — catches "son of sahabi" patterns
+        # like "نافع بن جبير بن مطعم" (Jubayr ibn Mut'im is a sahabi) or "ابن أبي قتادة"
+        if len(name.split()) >= 2 and re.search(rf"\b{re.escape(name)}\b", zone):
             return True
     return False
 

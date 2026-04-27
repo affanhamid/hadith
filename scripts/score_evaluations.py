@@ -211,6 +211,14 @@ async def main():
             ) agg
             WHERE narrators.id = agg.narrator_id
         """))
+
+        # Sahabi floor: all Companions (tabaqah=1) are considered 'adl by consensus
+        # (الصحابة كلهم عدول). Override any computed score and fill NULLs.
+        sahabi_result = await s.execute(text(
+            "UPDATE narrators SET reliability_score = 1.0 WHERE tabaqah = 1"
+        ))
+        print(f"  sahabi floor applied to {sahabi_result.rowcount} narrators (tabaqah=1 → 1.0)")
+
         await s.commit()
 
         stats = (await s.execute(text("""

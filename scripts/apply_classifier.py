@@ -16,11 +16,6 @@ from sqlalchemy import text
 from classify_test import classify  # noqa: E402
 from hadith.db.session import async_session, engine  # noqa: E402
 
-# Books to classify; Muwatta (13) and Darimi (14) for now. Sittah classifier would need
-# different heuristics (balagh/fatwa rarely apply) so not included here.
-BOOK_IDS = [13, 14]
-
-
 async def main():
     async with async_session() as s:
         result = await s.execute(text("""
@@ -28,9 +23,9 @@ async def main():
             FROM hadiths h
             LEFT JOIN chain_narrators cn ON cn.hadith_id = h.id
             LEFT JOIN narrators n ON n.id = cn.narrator_id
-            WHERE h.book_id = ANY(:bids) AND h.hadith_type IS NULL
+            WHERE h.hadith_type IS NULL
             ORDER BY h.id, cn.position
-        """), {"bids": BOOK_IDS})
+        """))
         rows = result.fetchall()
 
     hadiths: dict[int, dict] = {}

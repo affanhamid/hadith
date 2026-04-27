@@ -6,3 +6,5 @@ data/
 *.egg-info/
 dist/
 build/
+# DB dumps live as GitHub release assets, not in git
+*.sql.gz
